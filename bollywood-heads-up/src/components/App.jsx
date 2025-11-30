@@ -3,29 +3,62 @@ import React, { useState } from 'react';
 import Home from './Home';
 import Game from './Game';
 import Results from './Results';
-import { songsList } from './songs';
+import { songsList, getAllSongs } from './songs';
 import './App.css';
+
+const DIFFICULTY_TIMES = {
+  easy: 90,
+  medium: 60,
+  hard: 30
+};
 
 function App() {
   const [gameState, setGameState] = useState('home'); 
   const [score, setScore] = useState(0);
   const [songs, setSongs] = useState([]);
+  const [difficulty, setDifficulty] = useState('medium');
+  const [category, setCategory] = useState('all');
+  const [gameTime, setGameTime] = useState(DIFFICULTY_TIMES.medium);
 
   const startGame = () => {
-    setSongs(shuffleAndPick(songsList, 7));
+    setScore(0);
+    const selectedSongs = category === 'all' ? getAllSongs() : songsList[category];
+    setSongs(shuffleAndPick(selectedSongs, 10));
+    setGameTime(DIFFICULTY_TIMES[difficulty]);
     setGameState('game');
   };
 
   const shuffleAndPick = (array, num) => {
-    let shuffled = array.sort(() => 0.5 - Math.random());
+    let shuffled = [...array].sort(() => 0.5 - Math.random());
     return shuffled.slice(0, num);
   };
 
   return (
     <div className="App">
-      {gameState === 'home' && <Home startGame={startGame} />}
-      {gameState === 'game' && <Game songs={songs} setScore={setScore} endGame={() => setGameState('results')} />}
-      {gameState === 'results' && <Results score={score} restartGame={() => setGameState('home')} />}
+      {gameState === 'home' && (
+        <Home 
+          startGame={startGame}
+          difficulty={difficulty}
+          setDifficulty={setDifficulty}
+          category={category}
+          setCategory={setCategory}
+        />
+      )}
+      {gameState === 'game' && (
+        <Game 
+          songs={songs} 
+          setScore={setScore} 
+          endGame={() => setGameState('results')}
+          initialTime={gameTime}
+        />
+      )}
+      {gameState === 'results' && (
+        <Results 
+          score={score} 
+          total={songs.length} 
+          restartGame={() => setGameState('home')} 
+        />
+      )}
     </div>
   );
 }
