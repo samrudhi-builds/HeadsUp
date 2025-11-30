@@ -1,70 +1,70 @@
-# Getting Started with Create React App
+# Bollywood Heads Up
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A fun party game where players guess Bollywood songs while holding their phone on their forehead. Friends give hints and the player tilts the phone to indicate correct guesses or skip.
 
-## Available Scripts
+## How to Play
 
-In the project directory, you can run:
+1. Select difficulty level (Easy/Medium/Hard)
+2. Choose a song era (80s-90s, 2000s, 2010s+, or All)
+3. Hold phone on your forehead with the screen facing outward
+4. Your friends see the song name and give you hints
+5. Tilt UP or tap the green button when you guess correctly
+6. Tilt DOWN or tap the red button to skip
+7. Try to guess as many songs as possible before time runs out
 
-### `npm start`
+## Features
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+- 250+ Bollywood songs across different eras
+- Three difficulty levels with different time limits
+- Song categories by era (Classic, Y2K, Modern)
+- Device orientation support for hands-free play
+- Large touch buttons for easy tapping without looking
+- Visual feedback for correct/skip actions
+- Score tracking with percentage
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Tech Stack
 
-### `npm test`
+- React 18
+- CSS3 with responsive design
+- Device Orientation API
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Getting Started
 
-### `npm run build`
+### Prerequisites
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+- Node.js installed on your machine
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### Installation
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```bash
+cd bollywood-heads-up
+npm install
+npm start
+```
 
-### `npm run eject`
+Open [http://localhost:3000](http://localhost:3000) to play the game.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+### Build for Production
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+```bash
+npm run build
+```
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Project Structure
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+```
+src/
+  components/
+    App.jsx       - Main app component with game state
+    Home.jsx      - Home screen with settings
+    Game.jsx      - Game screen with timer and controls
+    Results.jsx   - Results screen with score
+    songs.jsx     - Song database by era
+    App.css       - All styles
+```
 
-## Learn More
+## Song Categories
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- **Classic (80s-90s)**: Retro Bollywood hits
+- **Y2K (2000s)**: Songs from the 2000s decade  
+- **Modern (2010s+)**: Recent Bollywood songs
