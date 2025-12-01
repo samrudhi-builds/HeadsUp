@@ -2,6 +2,10 @@
 
 A fun party game where players guess Bollywood songs while holding their phone on their forehead. Friends give hints and the player tilts the phone to indicate correct guesses or skip.
 
+## Hosted on
+
+https://headsupforu.netlify.app/
+
 ## How to Play
 
 1. Select difficulty level (Easy/Medium/Hard)
