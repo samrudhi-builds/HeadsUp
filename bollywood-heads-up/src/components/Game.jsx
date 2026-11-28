@@ -1,84 +1,73 @@
-// src/components/Game.js
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 
-function Game({ songs, setScore, endGame, initialTime }) {
+const NEUTRAL_TILT = 35;
+const ACTION_TILT = 70;
+
+function Game({ songs, setScore, endGame, initialTime, motionAllowed }) {
   const [currentSongIndex, setCurrentSongIndex] = useState(0);
   const [timeLeft, setTimeLeft] = useState(initialTime);
+  const [deadline] = useState(() => performance.now() + initialTime * 1000);
   const [feedback, setFeedback] = useState(null);
-  const [hasGyroscope, setHasGyroscope] = useState(true);
-  const feedbackTimeoutRef = useRef(null);
+  const [hasMotion, setHasMotion] = useState(false);
+  const songIndex = useRef(0);
+  const roundEnded = useRef(false);
+  const tiltArmed = useRef(false);
+  const feedbackTimeout = useRef(null);
 
-  const showFeedback = useCallback((type) => {
-    setFeedback(type);
-    if (feedbackTimeoutRef.current) {
-      clearTimeout(feedbackTimeoutRef.current);
-    }
-    feedbackTimeoutRef.current = setTimeout(() => setFeedback(null), 300);
-  }, []);
+  const finishRound = useCallback(() => {
+    if (roundEnded.current) return;
+    roundEnded.current = true;
+    endGame();
+  }, [endGame]);
 
-  const handleCorrect = useCallback(() => {
-    showFeedback('correct');
-    setScore((prev) => prev + 1);
-    if (currentSongIndex + 1 < songs.length) {
-      setCurrentSongIndex(currentSongIndex + 1);
-    } else {
-      endGame();
+  const advanceSong = useCallback((outcome) => {
+    if (roundEnded.current) return;
+    if (performance.now() >= deadline) {
+      finishRound();
+      return;
     }
-  }, [currentSongIndex, songs.length, setScore, endGame, showFeedback]);
 
-  const handleSkip = useCallback(() => {
-    showFeedback('skip');
-    if (currentSongIndex + 1 < songs.length) {
-      setCurrentSongIndex(currentSongIndex + 1);
-    } else {
-      endGame();
+    tiltArmed.current = false;
+    setFeedback(outcome);
+    clearTimeout(feedbackTimeout.current);
+    feedbackTimeout.current = setTimeout(() => setFeedback(null), 300);
+
+    if (outcome === 'correct') setScore((score) => score + 1);
+    songIndex.current += 1;
+    if (songIndex.current >= songs.length) {
+      finishRound();
+      return;
     }
-  }, [currentSongIndex, songs.length, endGame, showFeedback]);
+    setCurrentSongIndex(songIndex.current);
+  }, [deadline, finishRound, setScore, songs.length]);
 
   useEffect(() => {
-    if (!window.DeviceOrientationEvent) {
-      setHasGyroscope(false);
-    }
-  }, []);
+    if (!motionAllowed) return;
 
-  useEffect(() => {
-    const handleOrientation = (event) => {
-      const { beta } = event;
-      if (beta === null) {
-        setHasGyroscope(false);
-        return;
-      }
-      if (beta > 70) {
-        handleCorrect();
-      } else if (beta < -70) {
-        handleSkip();
+    const handleOrientation = ({ beta }) => {
+      if (!Number.isFinite(beta)) return;
+      setHasMotion(true);
+      if (Math.abs(beta) <= NEUTRAL_TILT) {
+        tiltArmed.current = true;
+      } else if (tiltArmed.current && Math.abs(beta) >= ACTION_TILT) {
+        advanceSong(beta > 0 ? 'correct' : 'skip');
       }
     };
 
     window.addEventListener('deviceorientation', handleOrientation);
     return () => window.removeEventListener('deviceorientation', handleOrientation);
-  }, [handleCorrect, handleSkip]);
+  }, [advanceSong, motionAllowed]);
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev === 1) {
-          clearInterval(timer);
-          endGame();
-        }
-        return prev - 1;
-      });
-    }, 1000);
+      const secondsLeft = Math.max(0, Math.ceil((deadline - performance.now()) / 1000));
+      setTimeLeft(secondsLeft);
+      if (secondsLeft === 0) finishRound();
+    }, 100);
     return () => clearInterval(timer);
-  }, [endGame]);
+  }, [deadline, finishRound]);
 
-  useEffect(() => {
-    return () => {
-      if (feedbackTimeoutRef.current) {
-        clearTimeout(feedbackTimeoutRef.current);
-      }
-    };
-  }, []);
+  useEffect(() => () => clearTimeout(feedbackTimeout.current), []);
 
   const progressPercent = (timeLeft / initialTime) * 100;
 
@@ -86,10 +75,7 @@ function Game({ songs, setScore, endGame, initialTime }) {
     <div className={`Game ${feedback ? `feedback-${feedback}` : ''}`}>
       <div className="game-info">
         <div className="timer-bar">
-          <div 
-            className="timer-fill" 
-            style={{ width: `${progressPercent}%` }}
-          ></div>
+          <div className="timer-fill" style={{ width: `${progressPercent}%` }}></div>
         </div>
         <p className="time-text">{timeLeft}s</p>
 
@@ -100,16 +86,16 @@ function Game({ songs, setScore, endGame, initialTime }) {
       </div>
 
       <div className="control-buttons-fullscreen">
-        <button className="skip-btn-full" onClick={handleSkip}>
+        <button className="skip-btn-full" onClick={() => advanceSong('skip')}>
           <span>SKIP</span>
         </button>
-        <button className="correct-btn-full" onClick={handleCorrect}>
+        <button className="correct-btn-full" onClick={() => advanceSong('correct')}>
           <span>CORRECT</span>
         </button>
       </div>
 
       <p className="hint-text">
-        {hasGyroscope ? 'Tilt phone or tap buttons' : 'Tap buttons to play'}
+        {hasMotion ? 'Tilt or tap. Return to neutral between tilts.' : 'Tap buttons to play'}
       </p>
     </div>
   );
