@@ -44,7 +44,7 @@ function Home({ startGame, difficulty, setDifficulty, category, setCategory }) {
               className={category === 'classic' ? 'active' : ''} 
               onClick={() => setCategory('classic')}
             >
-              80s-90s
+              Before 2000
             </button>
             <button 
               className={category === 'y2k' ? 'active' : ''} 
@@ -64,8 +64,8 @@ function Home({ startGame, difficulty, setDifficulty, category, setCategory }) {
 
       <div className="instructions">
         <p><strong>How to Play:</strong></p>
-        <p>Hold phone on forehead, tilt UP for correct, tilt DOWN to skip.</p>
-        <p>Desktop users can use the buttons.</p>
+        <p>Hold the phone to your forehead. Tilt up for correct or down to skip.</p>
+        <p>Return to neutral between tilts. You can always tap Correct or Skip.</p>
       </div>
 
       <button className="start-btn" onClick={startGame}>Start Game</button>
