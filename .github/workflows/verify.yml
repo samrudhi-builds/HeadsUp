@@ -1,0 +1,141 @@
+name: Verify HeadsUp
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bollywood-heads-up/**'
+      - '.github/workflows/verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: bollywood-heads-up
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: bollywood-heads-up
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install locked dependencies and build
+        run: |
+          node --version
+          npm --version
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Audit locked dependencies
+        if: always()
+        run: |
+          npm audit --json > "$RUNNER_TEMP/headsup-audit.json" || true
+          node - "$RUNNER_TEMP/headsup-audit.json" <<'NODE'
+          const report = require(process.argv[2]);
+          if (!report.metadata?.vulnerabilities) throw new Error(JSON.stringify(report.error || 'No audit report received'));
+          console.log('Advisory totals', report.metadata.vulnerabilities);
+          for (const [name, item] of Object.entries(report.vulnerabilities)) {
+            if (item.isDirect || ['high', 'critical'].includes(item.severity)) {
+              console.log(name, item.severity, item.isDirect ? 'direct' : 'transitive', 'fix', JSON.stringify(item.fixAvailable));
+            }
+          }
+          NODE
+      - name: Smoke test the production game in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/headsup-smoke" --no-package-lock --no-audit --no-fund playwright@1.58.2
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory build > "$RUNNER_TEMP/headsup-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 1 http://127.0.0.1:4173/ > /dev/null
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const { chromium } = require(process.env.RUNNER_TEMP + '/headsup-smoke/node_modules/playwright');
+
+          function button(page, name) {
+            return page.getByRole('button', { name, exact: true });
+          }
+
+          async function show(page, text) {
+            await page.getByText(text, { exact: true }).waitFor({ timeout: 5000 });
+          }
+
+          async function mockPermission(page, decision) {
+            await page.addInitScript((result) => {
+              window.motionRequests = 0;
+              window.DeviceOrientationEvent ||= class extends Event {};
+              Object.defineProperty(window.DeviceOrientationEvent, 'requestPermission', {
+                configurable: true,
+                value: async () => { window.motionRequests += 1; return result; },
+              });
+            }, decision);
+          }
+
+          async function tilt(page, values) {
+            await page.evaluate((angles) => {
+              for (const beta of angles) {
+                const event = new Event('deviceorientation');
+                Object.defineProperty(event, 'beta', { value: beta });
+                window.dispatchEvent(event);
+              }
+            }, values);
+          }
+
+          async function main() {
+            const browser = await chromium.launch({ channel: 'chrome' });
+            try {
+              const desktop = await browser.newPage();
+              await mockPermission(desktop, 'denied');
+              await desktop.goto('http://127.0.0.1:4173/');
+              await button(desktop, 'Before 2000').click();
+              await button(desktop, 'Start Game').click();
+              await show(desktop, '1 of 10');
+              await show(desktop, 'Tap buttons to play');
+              assert.equal(await desktop.evaluate(() => window.motionRequests), 1);
+              await tilt(desktop, [0, 80, -80]);
+              await show(desktop, '1 of 10');
+              for (const choice of ['CORRECT', 'SKIP', 'CORRECT', 'CORRECT', 'SKIP', 'CORRECT', 'CORRECT', 'SKIP', 'CORRECT', 'CORRECT']) {
+                await button(desktop, choice).click();
+              }
+              await show(desktop, 'Game Over');
+              await show(desktop, '7 / 10');
+              await show(desktop, '70%');
+              await button(desktop, 'Play Again').click();
+              await button(desktop, 'Start Game').click();
+              await show(desktop, '1 of 10');
+              console.log('PASS desktop tap controls, permission denied, 7/10 score, and replay');
+
+              const motion = await browser.newPage();
+              await mockPermission(motion, 'granted');
+              await motion.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+              await motion.clock.pauseAt(new Date('2026-01-01T00:00:30Z'));
+              await motion.goto('http://127.0.0.1:4173/');
+              await button(motion, 'Hard (30s)').dispatchEvent('click');
+              await button(motion, 'Start Game').dispatchEvent('click');
+              await show(motion, '1 of 10');
+              assert.equal(await motion.evaluate(() => window.motionRequests), 1);
+              await tilt(motion, [0, 80, 82, 85]);
+              await show(motion, '2 of 10');
+              await tilt(motion, [-80, 0, -80, -85]);
+              await show(motion, '3 of 10');
+              await motion.clock.runFor(29700);
+              await show(motion, '1s');
+              await button(motion, 'CORRECT').dispatchEvent('click');
+              await show(motion, '4 of 10');
+              await motion.clock.runFor(400);
+              await show(motion, 'Game Over');
+              await show(motion, '2 / 10');
+              console.log('PASS simulated permission grant, one action per held tilt, and expiry after a late score');
+            } finally {
+              await browser.close();
+            }
+          }
+
+          main().catch((error) => { console.error(error); process.exitCode = 1; });
+          NODE
