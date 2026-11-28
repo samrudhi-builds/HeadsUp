@@ -1,5 +1,5 @@
 // src/App.js
-import React, { useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import Home from './Home';
 import Game from './Game';
 import Results from './Results';
@@ -20,12 +20,31 @@ function App() {
   const [category, setCategory] = useState('all');
   const [gameTime, setGameTime] = useState(DIFFICULTY_TIMES.medium);
 
-  const startGame = () => {
+  const [motionAllowed, setMotionAllowed] = useState(false);
+  const starting = useRef(false);
+  const endGame = useCallback(() => setGameState('results'), []);
+
+  const startGame = async () => {
+    if (starting.current) return;
+    starting.current = true;
+
+    const orientation = window.DeviceOrientationEvent;
+    let allowed = Boolean(orientation);
+    if (typeof orientation?.requestPermission === 'function') {
+      try {
+        allowed = (await orientation.requestPermission()) === 'granted';
+      } catch {
+        allowed = false;
+      }
+    }
+
+    setMotionAllowed(allowed);
     setScore(0);
     const selectedSongs = category === 'all' ? getAllSongs() : songsList[category];
     setSongs(shuffleAndPick(selectedSongs, 10));
     setGameTime(DIFFICULTY_TIMES[difficulty]);
     setGameState('game');
+    starting.current = false;
   };
 
   const shuffleAndPick = (array, num) => {
@@ -48,7 +67,8 @@ function App() {
         <Game 
           songs={songs} 
           setScore={setScore} 
-          endGame={() => setGameState('results')}
+          endGame={endGame}
+          motionAllowed={motionAllowed}
           initialTime={gameTime}
         />
       )}
