@@ -1,74 +1,34 @@
 # Bollywood Heads Up
 
-A fun party game where players guess Bollywood songs while holding their phone on their forehead. Friends give hints and the player tilts the phone to indicate correct guesses or skip.
+A React party game for guessing Bollywood songs. One player holds the phone to their forehead while friends read the song title and give clues.
 
-## Hosted on
+[Play on Netlify](https://headsupforu.netlify.app/)
 
-https://headsupforu.netlify.app/
+## How to play
 
-## How to Play
+1. Choose Easy (90 seconds), Medium (60 seconds), or Hard (30 seconds).
+2. Choose from 251 song entries across Before 2000, 2000s, and 2010s+, or play all eras.
+3. Select **Start Game**. If your browser asks for motion access, allow it to use tilt controls.
+4. Tap **Correct** or **Skip** at any time. With motion enabled, tilt up for a correct answer or down to skip, then return to neutral before the next tilt.
+5. The round ends at the deadline or after 10 songs. The results show your score and a **Play Again** button.
 
-1. Select difficulty level (Easy/Medium/Hard)
-2. Choose a song era (80s-90s, 2000s, 2010s+, or All)
-3. Hold phone on your forehead with the screen facing outward
-4. Your friends see the song name and give you hints
-5. Tilt UP or tap the green button when you guess correctly
-6. Tilt DOWN or tap the red button to skip
-7. Try to guess as many songs as possible before time runs out
+Motion support depends on the device and browser. The on-screen buttons work when motion is unavailable or permission is denied.
 
-## Features
+## Run locally
 
-- 250+ Bollywood songs across different eras
-- Three difficulty levels with different time limits
-- Song categories by era (Classic, Y2K, Modern)
-- Device orientation support for hands-free play
-- Large touch buttons for easy tapping without looking
-- Visual feedback for correct/skip actions
-- Score tracking with percentage
+The production build was tested with Node.js **22.23.5**.
 
-## Tech Stack
-
-- React 18
-- CSS3 with responsive design
-- Device Orientation API
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js installed on your machine
-
-### Installation
-
-```bash
-cd bollywood-heads-up
-npm install
+```sh
+git clone https://github.com/samrudhi-builds/HeadsUp.git
+cd HeadsUp/bollywood-heads-up
+npm ci
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to play the game.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Build for Production
+From the same directory, run `npm run build` to create the production files in `build/`.
 
-```bash
-npm run build
-```
+## Verification
 
-## Project Structure
-
-```
-src/
-  components/
-    App.jsx       - Main app component with game state
-    Home.jsx      - Home screen with settings
-    Game.jsx      - Game screen with timer and controls
-    Results.jsx   - Results screen with score
-    songs.jsx     - Song database by era
-    App.css       - All styles
-```
-
-## Song Categories
-
-- **Classic (80s-90s)**: Retro Bollywood hits
-- **Y2K (2000s)**: Songs from the 2000s decade  
-- **Modern (2010s+)**: Recent Bollywood songs
+[GitHub Actions](https://github.com/samrudhi-builds/HeadsUp/actions/workflows/verify.yml) builds the app, audits the locked dependencies, and checks gameplay in desktop Chrome. The tilt checks simulate motion events and permission responses. Test phone sensors separately on a physical device.
